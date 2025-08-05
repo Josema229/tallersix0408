@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang = "es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atrapa las bananas</title>
+</head>
+<body>
+    <h1> Mini juego para atrapar las bananas 🍌</h1>
+    <p> Usa las flechas <- -> para mover la canasta</p>
+
+    <div>
+        <strong>Puntos: </strong><span id="score">0</span>
+        <button onclick="startGame()" id="startBtn">Iniciar Juego</button>
+        <button onclick="stopGame()" id="resetBtn">Detener Juego</button>
+    </div>
+
+    <canvas id="gameCanvas" width="500" height="400" style="border:2px solid #333; background: #87CEEB;"></canvas>
+
+    <p id="gameOver" style="color: red; font-size: 20px; display: none;"><strong>Juego terminado!</strong></p>"
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverElement = document.getElementById('gameOver');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let gameRunning = false; // pongo falso para que no se inicie el juego al cargar la pagina
+        let score = 0;
+        let basketX = 225;
+        let bananas = []; // aqui usamos array porque pueden caer varias bananas
+        let gameLoop;
+
+        // configurtacion de velocidad de la canasta
+        let basketSpeed = 25; 
+
+        // objeto canasta
+        const basket = {
+            x: basketX,
+            y: 350,
+            width: 50,
+            height: 30,
+        };
+
+        //funcion para dibujar la canasta 
+        function drawBasket(){
+            ctx.fillStyle = '#8B4513'; // color marrón
+            ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+            ctx.fillStyle = '#654321'; // color más oscuro para el borde
+            ctx.fillRect(basket.x, basket.y, basket.width, 5);
+        }
+
+        function createBanana(){
+            return {
+                x : Math.random() * (canvas.width - 20), // posicion aleatoria en el eje x
+                y : 0, // inicia en la parte superior
+                width: 20,
+                height: 30,
+                speed: 2 + Math.random() * 2 // velocidad aleatoria entre 2 y 4
+            }
+        }
+
+        function drawBananas(){
+            ctx.font='25px Arial';
+            bananas.forEach(banana => {
+                ctx.fillText('🍌', banana.x, banana.y + 25);
+            });
+        }
+
+        function moveBananas() {
+            for (let i = bananas.length - 1; i >= 0; i--) {
+                bananas[i].y += bananas[i].speed;
+                
+                // Verificar colisión con la canasta
+                if (bananas[i].y + bananas[i].height > basket.y &&
+                    bananas[i].x < basket.x + basket.width &&
+                    bananas[i].x + bananas[i].width > basket.x) {
+                    bananas.splice(i, 1);
+                    score += 10;
+                    scoreElement.textContent = score;
+                }
+                // Eliminar bananas que se salen de la pantalla
+                else if (bananas[i].y > canvas.height) {
+                    bananas.splice(i, 1);
+                }
+            }
+        }
+
+        //funcion principal del juego 
+        function gameUpdate(){
+            if(!gameRunning)return;
+
+            //limpiar canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // crear bananas aleatoriamente
+            if(Math.random() < 0.02){
+                bananas.push(createBanana());
+            }
+
+            //actualizar y dibujar elementos
+            moveBananas();
+            drawBananas();
+            drawBasket();
+
+            // continuar el bucle
+            gameLoop = requestAnimationFrame(gameUpdate);
+        }
+
+        document.addEventListener('keydown', function(event){
+            if(!gameRunning)return;
+
+            switch(event.key){
+                case 'ArrowLeft':
+                    if(basket.x > 0){
+                        basket.x -= 15; //si la canasta no esta en el borde izquierdo
+                    }
+                    break;
+                case 'ArrowRight':
+                    if(basket.x < canvas.width - basket.width){
+                        basket.x += 15; // si la canasta no esta en el borde derecho
+                    }
+                    break;
+            }
+        });
+
+        function startGame(){
+            gameRunning = true;
+            startBtn.disabled = true;
+            gameOverElement.style.display = 'none';
+            gameUpdate();
+        }
+
+        // Función para reiniciar el juego
+        function resetGame() {
+            gameRunning = false;
+            if (gameLoop) {
+                cancelAnimationFrame(gameLoop);
+            }
+            score = 0;
+            scoreElement.textContent = score;
+            basket.x = 225;
+            bananas = [];
+            startBtn.disabled = false;
+            gameOverElement.style.display = 'none';
+            
+            // Limpiar canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBasket();
+        }
+
+        // Dibujar canasta inicial
+        drawBasket();
+
+    </script>
+
+</body>
+</html>
